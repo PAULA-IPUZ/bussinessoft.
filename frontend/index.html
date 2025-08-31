@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BussinesSoft</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f4f4f9; }
+    .header { background: #4b0082; color: white; text-align: center; padding: 20px; font-size: 22px; font-weight: bold; }
+    .main-container { display: flex; justify-content: center; align-items: flex-start; min-height: calc(100vh - 80px); padding: 20px; gap: 20px; flex-wrap: wrap; }
+    .card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); max-width: 400px; width: 100%; }
+    .role-buttons { display: flex; justify-content: space-between; margin-bottom: 20px; }
+    .role-btn { flex: 1; padding: 10px; margin: 0 5px; background: #eee; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; transition: background 0.3s; }
+    .role-btn.active { background: #4b0082; color: white; }
+    .role-btn .icon { font-size: 22px; margin-bottom: 5px; }
+    .formulario { display: none; flex-direction: column; gap: 10px; animation: fadeIn 0.4s; }
+    .form-visible { display: flex !important; }
+    input, select { padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+    .login-btn { background: #4b0082; color: white; padding: 12px; border: none; border-radius: 6px; cursor: pointer; font-size: 15px; transition: background 0.3s; }
+    .login-btn:hover { background: #360061; }
+    .signup-link { text-align: center; margin-top: 10px; font-size: 14px; }
+    .signup-link a { color: #4b0082; font-weight: bold; cursor: pointer; text-decoration: none; }
+    .signup-link a:hover { text-decoration: underline; }
+    .mensaje-exito { color: green; font-weight: bold; margin-top: 10px; text-align: center; }
+    .mensaje-error { color: red; font-weight: bold; margin-top: 10px; text-align: center; }
+    .listado { margin-top: 15px; font-size: 14px; }
+    .listado ul { padding: 0; list-style: none; }
+    .listado li { padding: 5px; border-bottom: 1px solid #ddd; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body>
+  <div class="header">BUSSINES.SOFT</div>
+
+  <div class="main-container">
+    <!-- Card Login/Registro -->
+    <div class="card">
+      <div class="role-buttons">
+        <button class="role-btn active" onclick="mostrarFormulario('cliente')">
+          <div class="icon">👤</div><span>Clientes</span>
+        </button>
+        <button class="role-btn" onclick="mostrarFormulario('admin')">
+          <div class="icon">👔</div><span>Administrativos</span>
+        </button>
+      </div>
+
+      <!-- Formulario administrador (demo sin backend) -->
+      <div class="formulario" id="form-admin">
+        <select required>
+          <option disabled selected>Seleccione su Documento</option>
+          <option>Cédula</option>
+          <option>Pasaporte</option>
+        </select>
+        <input type="text" placeholder="Número de Documento" required />
+        <input type="password" placeholder="Contraseña" required />
+        <button class="login-btn">Iniciar sesión</button>
+        <div id="mensajeAdmin"></div>
+      </div>
+
+      <!-- Formulario cliente -->
+      <div class="formulario form-visible" id="form-cliente">
+        <input type="text" id="correo" placeholder="Usuario (correo electrónico)" />
+        <input type="password" id="clave" placeholder="Contraseña" />
+        <button class="login-btn" id="btnLoginCliente">Iniciar sesión</button>
+        <div id="mensajeCliente"></div>
+        <div class="signup-link">
+          <span>¿No tienes cuenta? <a href="#" onclick="mostrarFormulario('registro')">Registrarse</a></span>
+        </div>
+      </div>
+
+      <!-- Formulario registro -->
+      <div class="formulario" id="form-registro">
+        <input type="text" id="nombre" placeholder="Nombre completo" />
+        <input type="text" id="correoRegistro" placeholder="Correo electrónico" />
+        <input type="text" id="telefono" placeholder="Teléfono" />
+        <input type="text" id="direccion" placeholder="Dirección" />
+        <input type="text" id="ciudad" placeholder="Ciudad" />
+        <input type="date" id="fechaNacimiento" placeholder="Fecha de Nacimiento" />
+        <input type="password" id="claveRegistro" placeholder="Contraseña" />
+        <input type="password" id="confirmarClave" placeholder="Confirmar contraseña" />
+        <button class="login-btn" id="btnRegistro">Registrarse</button>
+        <div id="mensajeRegistro"></div>
+        <div class="signup-link">
+          <span>¿Ya tienes cuenta? <a href="#" onclick="mostrarFormulario('cliente')">Iniciar sesión</a></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card Usuarios -->
+    <div class="card">
+      <h3>Usuarios registrados</h3>
+      <button class="login-btn" onclick="cargarUsuarios()">Cargar usuarios</button>
+      <div class="listado" id="listadoUsuarios"></div>
+    </div>
+
+    <!-- Card Productos -->
+    <div class="card">
+      <h3>Productos</h3>
+      <div>
+        <input type="text" id="prodNombre" placeholder="Nombre" />
+        <input type="text" id="prodDesc" placeholder="Descripción" />
+        <input type="number" id="prodPrecio" placeholder="Precio" />
+        <input type="number" id="prodStock" placeholder="Stock" />
+        <input type="text" id="prodCat" placeholder="Categoría" />
+        <button class="login-btn" onclick="agregarProducto()">Agregar Producto</button>
+      </div>
+      <div class="listado" id="listadoProductos"></div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = "http://localhost:3000/api";
+
+    // Mostrar formularios
+    function mostrarFormulario(tipo) {
+      const btns = document.querySelectorAll('.role-btn');
+      btns.forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.formulario').forEach(f => f.classList.remove('form-visible'));
+
+      if (tipo === 'cliente') { document.getElementById('form-cliente').classList.add('form-visible'); btns[0].classList.add('active'); }
+      if (tipo === 'admin') { document.getElementById('form-admin').classList.add('form-visible'); btns[1].classList.add('active'); }
+      if (tipo === 'registro') { document.getElementById('form-registro').classList.add('form-visible'); }
+    }
+
+    function validarCorreo(correo) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo); }
+
+    // ==== API helpers ====
+    async function apiRegistro(payload) { return (await fetch(API_BASE+"/registro",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)})).json(); }
+    async function apiLogin(payload) { return (await fetch(API_BASE+"/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)})).json(); }
+    async function apiUsuarios() { return (await fetch(API_BASE+"/usuarios")).json(); }
+    async function apiProductos() { return (await fetch(API_BASE+"/productos")).json(); }
+    async function apiAddProducto(payload) { return (await fetch(API_BASE+"/productos",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)})).json(); }
+
+    // ==== Registro de cliente ====
+    document.getElementById("btnRegistro").addEventListener("click", async () => {
+      const nombre=document.getElementById("nombre").value.trim();
+      const correo=document.getElementById("correoRegistro").value.trim();
+      const telefono=document.getElementById("telefono").value.trim();
+      const direccion=document.getElementById("direccion").value.trim();
+      const ciudad=document.getElementById("ciudad").value.trim();
+      const fechaNacimiento=document.getElementById("fechaNacimiento").value;
+      const clave=document.getElementById("claveRegistro").value.trim();
+      const confirmarClave=document.getElementById("confirmarClave").value.trim();
+      const mensaje=document.getElementById("mensajeRegistro");
+
+      mensaje.textContent=""; mensaje.className="";
+      if(!nombre||!correo||!telefono||!direccion||!ciudad||!fechaNacimiento||!clave||!confirmarClave){mensaje.textContent="Complete todos los campos.";mensaje.className="mensaje-error";return;}
+      if(!validarCorreo(correo)){mensaje.textContent="Correo inválido.";mensaje.className="mensaje-error";return;}
+      if(clave.length<8){mensaje.textContent="Contraseña mínimo 8 caracteres.";mensaje.className="mensaje-error";return;}
+      if(clave!==confirmarClave){mensaje.textContent="Las contraseñas no coinciden.";mensaje.className="mensaje-error";return;}
+
+      try{
+        const data=await apiRegistro({nombre,correo,telefono,direccion,ciudad,fechaNacimiento,clave});
+        if(data.error){mensaje.textContent=data.error;mensaje.className="mensaje-error";}
+        else{mensaje.textContent=data.mensaje||"¡Registro exitoso!";mensaje.className="mensaje-exito";mostrarFormulario('cliente');}
+      }catch(e){mensaje.textContent="Error de red.";mensaje.className="mensaje-error";}
+    });
+
+    // ==== Login cliente ====
+    document.getElementById('btnLoginCliente').addEventListener('click', async ()=>{
+      const usuario=document.getElementById('correo').value.trim();
+      const clave=document.getElementById('clave').value.trim();
+      const mensaje=document.getElementById('mensajeCliente');
+      mensaje.textContent=""; mensaje.className="";
+      if(!usuario||!clave){mensaje.textContent="Complete todos los campos.";mensaje.className="mensaje-error";return;}
+      if(!validarCorreo(usuario)){mensaje.textContent="Correo inválido.";mensaje.className="mensaje-error";return;}
+      if(clave.length<8){mensaje.textContent="Contraseña mínimo 8 caracteres.";mensaje.className="mensaje-error";return;}
+      try{
+        const data=await apiLogin({correo:usuario,clave});
+        if(data.error){mensaje.textContent=data.error;mensaje.className="mensaje-error";}
+        else{mensaje.textContent=data.mensaje||"Cliente autenticado ✅";mensaje.className="mensaje-exito";}
+      }catch(e){mensaje.textContent="Error de red.";mensaje.className="mensaje-error";}
+    });
+
+    // ==== Login admin (demo local, no usa backend) ====
+    document.querySelector('#form-admin .login-btn').addEventListener('click', ()=>{
+      const select=document.querySelector('#form-admin select').value;
+      const doc=document.querySelector('#form-admin input[type="text"]').value.trim();
+      const clave=document.querySelector('#form-admin input[type="password"]').value.trim();
+      const mensaje=document.getElementById('mensajeAdmin');
+      mensaje.textContent=""; mensaje.className="";
+      if(select==="Seleccione su Documento"||!doc||!clave){mensaje.textContent="Complete todos los campos.";mensaje.className="mensaje-error";}
+      else if(clave.length<8){mensaje.textContent="Contraseña mínimo 8 caracteres.";mensaje.className="mensaje-error";}
+      else{mensaje.textContent="Administrativo autenticado ✅ (demo)";mensaje.className="mensaje-exito";}
+    });
+
+    // ==== Usuarios ====
+    async function cargarUsuarios(){
+      const listado=document.getElementById("listadoUsuarios");
+      listado.innerHTML="Cargando...";
+      try{
+        const data=await apiUsuarios();
+        if(data.success){listado.innerHTML="<ul>"+data.data.map(u=>`<li>${u.nombre} - ${u.correo}</li>`).join("")+"</ul>";}
+        else{listado.innerHTML="Error al cargar usuarios.";}
+      }catch{listado.innerHTML="Error de red.";}
+    }
+
+    // ==== Productos ====
+    async function cargarProductos(){
+      const listado=document.getElementById("listadoProductos");
+      listado.innerHTML="Cargando...";
+      try{
+        const data=await apiProductos();
+        if(data.success){listado.innerHTML="<ul>"+data.data.map(p=>`<li>${p.nombre} - $${p.precio}</li>`).join("")+"</ul>";}
+        else{listado.innerHTML="Error al cargar productos.";}
+      }catch{listado.innerHTML="Error de red.";}
+    }
+
+    async function agregarProducto(){
+      const nombre=document.getElementById("prodNombre").value.trim();
+      const descripcion=document.getElementById("prodDesc").value.trim();
+      const precio=document.getElementById("prodPrecio").value;
+      const stock=document.getElementById("prodStock").value;
+      const categoria=document.getElementById("prodCat").value.trim();
+      await apiAddProducto({nombre,descripcion,precio,stock,categoria});
+      cargarProductos();
+    }
+
+    // Cargar productos al inicio
+    cargarProductos();
+  </script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+[
+  {
+    "nombre": "Paula",
+    "correo": "paula@email.com",
+    "telefono": "123456789",
+    "direccion": "Calle 123",
+    "ciudad": "Bogotá",
+    "fechaNacimiento": "2000-01-01",
+    "clave": "1234567890",
+    "creadoEn": "2025-08-23T19:21:22.586Z"
+  }
+]
